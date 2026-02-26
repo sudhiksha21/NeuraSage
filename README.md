@@ -1,63 +1,60 @@
-# NeuraSage — Carbon-Aware Brain Tumor Detection
+#  NeuraSage — Carbon-Aware Brain Tumor Detection
 
-> Adaptive Dual-Model MRI Intelligence that is accurate, sustainable, and explainable.
+> 
+NeuraSage is an AI-powered medical diagnostic platform that detects brain tumors from MRI scans while minimizing carbon emissions. It uses an adaptive dual-model architecture to intelligently route scans to either a lightweight or high-accuracy model — reducing unnecessary energy consumption without compromising diagnostic accuracy.
 
 ---
 
-## Overview
+## Why NeuraSage?
 
-NeuraSage is a carbon-aware medical AI platform designed for brain tumor detection from MRI scans. It introduces an intelligent pre-screening mechanism that selects the most appropriate AI model based on scan complexity — reducing unnecessary carbon emissions without sacrificing diagnostic accuracy. Results are presented in plain language alongside Grad-CAM visual explanations, making them accessible to both clinicians and patients.
+Traditional AI diagnostic systems run every scan through the same heavy model regardless of complexity — wasting energy and producing avoidable carbon emissions. NeuraSage solves this by:
+
+- Pre-screening each MRI for complexity before selecting a model
+- Using a lightweight MobileNetV2 for simple scans (saves energy)
+- Using ResNet18 only when the scan requires higher accuracy
+- Tracking real-time carbon emissions per scan and comparing against traditional AI baselines
 
 ---
 
 ## Features
 
-- **Adaptive Dual-Model Inference** — A lightweight 3-layer CNN pre-screener evaluates each MRI and routes it to either MobileNetV2 (low complexity) or ResNet18 (high complexity)
-- **Grad-CAM Explainability** — Heatmap overlays highlight the exact region the AI focused on, color-coded for instant understanding
-- **Real-Time Carbon Tracking** — CodeCarbon wraps every inference and measures actual GPU/CPU energy consumption, converting it to CO₂ using India's grid intensity (0.82 kg/kWh)
-- **Plain English Diagnosis** — Results are presented without medical jargon so patients can understand their scan immediately
-- **ESG Audit Log** — Every scan is automatically logged to `results.csv` with timestamp, model used, carbon cost, and percentage saved
-- **Live Carbon Dashboard** — Real-time comparison of NeuraSage vs traditional AI carbon emissions, updated every 5 seconds
-- **Nearby Neurologist Finder** — Patients can locate the nearest hospitals and neurology specialists directly from the results page using the Google Maps Places API
-
----
-
-## Tech Stack
-
-### Frontend
-- Next.js 14 (App Router)
-- Tailwind CSS v4
-- Vanilla HTML/CSS/JS (production UI served from `/public`)
-- Google Maps JavaScript API + Places API
-
-### Backend
-- Python / Flask
-- PyTorch (ResNet18, MobileNetV2)
-- CodeCarbon
-- OpenCV (Grad-CAM overlay generation)
-- NVIDIA-SMI (GPU power monitoring)
-
-### Dataset
-- Brain Tumor MRI Dataset (Kaggle)
-- 4 Classes: Glioma, Meningioma, Pituitary, No Tumor
-- 7,000+ images, JPG format
+- **Adaptive Dual-Model Routing** — A complexity pre-screener CNN decides which model to use per scan
+- **Tumor Classification** — Detects Glioma, Meningioma, Pituitary tumors, or No Tumor
+- **Grad-CAM Explainability** — Heatmap overlay shows exactly where the AI detected the tumor
+- **Carbon Tracking** — Real-time CO₂ emission per scan with comparison against traditional AI
+- **Environmental Dashboard** — Live stats on carbon saved, trees equivalent, driving avoided
+- **Find a Neurologist** — Locate nearby neurologists using OpenStreetMap (no API key needed)
+- **Dark Mode** — Full dark/light theme support
 
 ---
 
 ## Project Structure
 
 ```
-neurasage/
-├── app/
-│   ├── page.tsx               # Entry point — redirects to HTML UI
-│   ├── layout.tsx             # Root layout with theme provider
-│   ├── globals.css            # Tailwind base styles
-│   └── components/
-│       └── Navbar.tsx         # Navigation component
-├── public/
-│   └── neurasage.html         # Full production UI (SPA)
-├── package.json
-└── README.md
+NeuraSage/
+├── app.py                        # Flask backend — prediction, Grad-CAM, carbon tracking
+├── complexity_cnn.pth            # Trained complexity pre-screener model
+├── complexity_prescreener_cnn.py # Complexity CNN architecture
+├── mobilenetv2.pth               # Trained MobileNetV2 model (lightweight)
+├── mobilenetv2_train.py          # MobileNetV2 training script
+├── resnet18.pth                  # Trained ResNet18 model (high accuracy)
+├── resnet18_train.py             # ResNet18 training script
+├── inference_pipeline.py         # Inference pipeline utility
+├── requirements.txt              # Python dependencies
+├── .env                          # Environment variables
+├── venv/                         # Python virtual environment
+├── Training/                     # Training dataset
+│   ├── glioma/
+│   ├── meningioma/
+│   ├── notumor/
+│   └── pituitary/
+├── Testing/                      # Testing dataset
+└── NeuraSage-main/               # Frontend (Next.js)
+    ├── public/
+    │   └── neurasage.html        # Main frontend UI
+    ├── app/
+    ├── node_modules/
+    └── package.json
 ```
 
 ---
@@ -65,148 +62,146 @@ neurasage/
 ## Getting Started
 
 ### Prerequisites
-- Node.js 18+
-- npm
 
-### Installation
+- Python 3.8+
+- Node.js (for frontend)
+- pip
+
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/yourusername/neurasage.git
-cd neurasage
-npm install
-npm run dev
+git clone https://github.com/your-repo/NeuraSage.git
+cd NeuraSage
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+### 2. Set up Python virtual environment
 
-### Connecting the Backend
-
-In `public/neurasage.html`, find and replace the API endpoint:
-
-```js
-const res = await fetch('http://YOUR_TEAMMATE_IP:5000/predict', {
+```bash
+python -m venv venv
+venv\Scripts\activate        # Windows
+source venv/bin/activate     # Mac/Linux
 ```
 
-Replace `YOUR_TEAMMATE_IP` with your backend teammate's local IP address. Both devices must be on the same network.
+### 3. Install Python dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Run the Flask backend
+
+```bash
+python app.py
+```
+
+The backend will start at `http://127.0.0.1:5000`
+
+### 5. Open the frontend
+
+Simply open `NeuraSage-main/public/neurasage.html` in your browser.
 
 ---
 
-## API Reference
+## API Endpoints
 
-### POST `/predict`
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | Health check |
+| `/predict` | POST | Upload MRI and get prediction + Grad-CAM |
+| `/stats` | GET | Live carbon and scan statistics for dashboard |
 
-Accepts a multipart form upload of an MRI image and returns a JSON response.
+### `/predict` Response
 
-**Request**
-```
-Content-Type: multipart/form-data
-Body: file (JPG or PNG)
-```
-
-**Response**
 ```json
 {
-  "prediction": "Glioma Detected",
-  "confidence": 0.94,
+  "prediction": "glioma",
+  "confidence": 94.2,
+  "complexity_score": 0.72,
+  "model_used": "ResNet18",
   "severity": "High",
-  "explanation": "A tumor was detected in the brain's support cells...",
+  "summary": "Glioma tumor detected with 94.2% confidence.",
+  "explanation": "A glioma tumor-like region has been detected...",
   "gradcam_image": "<base64 encoded PNG>",
-  "energy_used": "0.002 kWh",
-  "carbon_emission": "0.0008 kg CO2",
-  "carbon_saved": "38%",
-  "model_used": "MobileNetV2 — Green Mode"
+  "carbon_emission": "0.026 gCO₂e",
+  "carbon_saved": "16.1%"
 }
 ```
 
 ---
 
-## Nearby Neurologist Finder
+## Model Architecture
 
-After receiving a diagnosis, patients can use the built-in hospital locator to find the nearest neurology specialists.
+### Complexity Pre-Screener CNN
+A lightweight 3-layer CNN that scores each MRI for complexity (0 to 1). Scores ≤ 0.5 route to MobileNetV2; scores > 0.5 route to ResNet18.
 
-### How It Works
+### MobileNetV2 (Lightweight Model)
+- Carbon cost: **0.019 gCO₂e per scan**
+- Used for: simple, low-complexity MRI scans
+- Output: 4-class classification
 
-1. Patient clicks **Find Nearest Hospital** on the results page
-2. Browser requests location access via `navigator.geolocation`
-3. Coordinates are sent to the **Google Places Nearby Search API** with type `hospital`
-4. Results are displayed as pins on an embedded Google Map
-5. Each result shows the hospital name, distance, and a direct link to Google Maps navigation
+### ResNet18 (High-Accuracy Model)
+- Carbon cost: **0.026 gCO₂e per scan**
+- Used for: complex, high-ambiguity MRI scans
+- Output: 4-class classification
 
-### Setup
-
-1. Go to [Google Cloud Console](https://console.cloud.google.com)
-2. Create a new project and enable:
-   - Maps JavaScript API
-   - Places API
-3. Generate an API key under **Credentials**
-4. Add the key to `neurasage.html`:
-
-```js
-const MAPS_API_KEY = 'YOUR_GOOGLE_MAPS_API_KEY';
-```
-
-Google provides **$200 free credit per month**, which is sufficient for development and demo use.
+### Traditional AI Baseline
+- Carbon cost: **0.031 gCO₂e per scan**
+- NeuraSage saves up to **38% carbon** vs this baseline
 
 ---
 
-## Carbon Methodology
+## Carbon Impact
 
-NeuraSage measures real energy consumption during every inference using CodeCarbon and NVIDIA-SMI.
-
-```
-Carbon (kg CO₂) = GPU Watts × Inference Time ÷ 1000 × 0.82
-```
-
-- `0.82 kg CO₂/kWh` — India electricity grid carbon intensity
-- Measurement is per-inference, not estimated
-- Logged automatically to `results.csv` for ESG reporting
-
-**Benchmark Results**
-
-| Model | CO₂ per Scan | Use Case |
-|---|---|---|
-| Traditional AI | ~0.031g | Baseline |
-| NeuraSage (ResNet18) | ~0.025g | Complex scans |
-| NeuraSage (MobileNetV2) | ~0.019g | Simple scans |
-| **Average Saving** | **38%** | vs Baseline |
+| Model | CO₂ per Scan | vs Traditional |
+|-------|-------------|----------------|
+| Traditional AI | 0.031 gCO₂e | Baseline |
+| NeuraSage (MobileNetV2) | 0.019 gCO₂e | -38% |
+| NeuraSage (ResNet18) | 0.026 gCO₂e | -16% |
 
 ---
 
-## SDG Alignment
+## Tech Stack
 
-- **SDG 3** — Good Health and Well-Being
-- **SDG 9** — Industry, Innovation and Sustainable Infrastructure
-- **SDG 12** — Responsible Consumption and Production
-- **SDG 13** — Climate Action
+| Layer | Technology |
+|-------|-----------|
+| ML Framework | PyTorch |
+| Explainability | Grad-CAM (pytorch-grad-cam) |
+| Backend | Flask + Flask-CORS |
+| Frontend | HTML, CSS, JavaScript |
+| Maps | OpenStreetMap + Nominatim + Overpass API |
+| Dataset | Brain Tumor MRI Dataset (Kaggle) |
+
+---
+
+## Requirements
+
+```
+flask
+flask-cors
+torch
+torchvision
+pillow
+numpy
+pytorch-grad-cam
+```
+
+Install all with:
+```bash
+pip install -r requirements.txt
+```
 
 ---
 
 ## Team
 
 | Name |
-|---|
+|------|
 | Purva Narkar |
 | Akshita Raghavan |
 | Sudhiksha Samudrala |
-
-We are passionate about building sustainable AI solutions that improve healthcare accessibility while reducing environmental impact. NeuraSage represents our commitment to responsible innovation — combining medical accuracy, carbon awareness, and explainable intelligence to create a better future for diagnostic AI.
-
----
-
-## Deployment
-
-This project is deployed on Vercel. To redeploy after changes:
-
-```bash
-git add .
-git commit -m "your message"
-git push
-```
-
-Vercel auto-deploys on every push to `main`.
 
 ---
 
 ## License
 
-Built for educational and research purposes. © 2025 NeuraSage.
+Built for educational and hackathon purposes. © 2026 NeuraSage.
