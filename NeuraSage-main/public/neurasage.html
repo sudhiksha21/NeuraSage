@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuraSage — Carbon-Aware Brain Tumor Detection</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Open+Sans:wght@400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --red:#c0392b;--red-dark:#a93226;
+  --navy:#0b2d5e;--navy-light:#1a3f7a;
+  --blue-mid:#1565c0;
+  --white:#ffffff;--off-white:#f7f9fc;--light-grey:#eef1f6;
+  --border:#d6dce8;--text:#1a1a2e;--text-sec:#4a5568;--text-muted:#8896af;
+  --font-head:'Lato',sans-serif;--font-body:'Open Sans',sans-serif;
+}
+body{font-family:var(--font-body);color:var(--text);background:var(--white);}
+
+
+
+/* HEADER */
+header{background:#fff;border-bottom:3px solid var(--red);position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.08);}
+.header-inner{max-width:1200px;margin:0 auto;padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:72px;}
+.logo{display:flex;align-items:center;gap:12px;cursor:pointer;}
+.logo-icon{width:46px;height:46px;background:var(--navy);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-name{font-family:var(--font-head);font-size:22px;font-weight:900;color:var(--navy);letter-spacing:-.5px;line-height:1;}
+.logo-name span{color:var(--red);}
+.logo-tagline{font-size:10px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px;}
+nav.main-nav{display:flex;align-items:center;}
+.nav-btn{background:none;border:none;font-family:var(--font-body);font-size:13.5px;font-weight:600;color:var(--text);padding:0 15px;cursor:pointer;height:72px;display:flex;align-items:center;border-bottom:3px solid transparent;margin-bottom:-3px;transition:color .15s,border-color .15s;}
+.nav-btn:hover,.nav-btn.active{color:var(--red);border-color:var(--red);}
+.nav-cta{background:var(--red)!important;color:#fff!important;height:auto!important;padding:10px 20px!important;border-bottom:none!important;margin-bottom:0!important;font-size:13px!important;margin-left:8px;font-weight:700!important;}
+.nav-cta:hover{background:var(--red-dark)!important;}
+
+/* PAGES */
+.page{display:none;}
+.page.active{display:block;}
+
+/* HERO */
+.hero{background:var(--navy);min-height:500px;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;position:relative;}
+.hero-text-col{padding:65px 50px 65px 80px;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);padding:5px 14px;font-size:11px;font-family:var(--font-head);color:rgba(255,255,255,.8);letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px;width:fit-content;}
+.hero-badge-dot{width:6px;height:6px;background:var(--red);border-radius:50%;}
+.hero h1{font-family:var(--font-head);font-size:50px;font-weight:900;line-height:1.06;color:#fff;letter-spacing:-1px;margin-bottom:14px;}
+.hero h1 span{color:var(--red);}
+.hero-sub{font-size:14px;color:rgba(255,255,255,.7);line-height:1.75;max-width:460px;margin-bottom:32px;}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;}
+.btn-primary{background:var(--red);color:#fff;border:none;padding:13px 28px;font-family:var(--font-body);font-size:13px;font-weight:700;cursor:pointer;letter-spacing:.04em;text-transform:uppercase;transition:background .15s;}
+.btn-primary:hover{background:var(--red-dark);}
+.btn-outline-white{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.4);padding:11px 24px;font-family:var(--font-body);font-size:13px;font-weight:600;cursor:pointer;letter-spacing:.04em;text-transform:uppercase;transition:border-color .15s;}
+.btn-outline-white:hover{border-color:#fff;}
+.hero-canvas-col{position:relative;overflow:hidden;}
+#neuronCanvas{position:absolute;top:0;left:0;width:100%;height:100%;}
+
+/* STAT STRIP */
+.stat-strip{background:var(--red);display:grid;grid-template-columns:repeat(4,1fr);}
+.stat-item{padding:20px 28px;border-right:1px solid rgba(255,255,255,.2);color:#fff;}
+.stat-item:last-child{border-right:none;}
+.stat-num{font-family:var(--font-head);font-size:28px;font-weight:900;line-height:1;}
+.stat-label{font-size:11px;opacity:.85;margin-top:4px;letter-spacing:.04em;text-transform:uppercase;}
+
+/* SECTIONS */
+section{padding:60px 0;}
+.container{max-width:1200px;margin:0 auto;padding:0 40px;}
+.section-eyebrow{font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--red);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.section-eyebrow::before{content:'';display:block;width:28px;height:2px;background:var(--red);}
+.section-title{font-family:var(--font-head);font-size:30px;font-weight:900;color:var(--navy);line-height:1.2;}
+.section-desc{font-size:14px;color:var(--text-sec);line-height:1.75;max-width:620px;margin-top:10px;}
+.section-header{margin-bottom:40px;}
+
+/* PROBLEM */
+.problem-section{background:var(--off-white);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.problem-card{background:#fff;border:1px solid var(--border);border-top:4px solid var(--navy);padding:32px;}
+.problem-card h3{font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--navy);margin-bottom:12px;}
+.problem-card p{font-size:14px;line-height:1.8;color:var(--text-sec);}
+
+/* SOLUTION */
+.solutions-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);}
+.sol-card{background:#fff;padding:36px 28px;border-right:1px solid var(--border);transition:background .15s;}
+.sol-card:last-child{border-right:none;}
+.sol-card:hover{background:var(--off-white);}
+.sol-num{font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--red);text-transform:uppercase;margin-bottom:16px;}
+.sol-icon{width:44px;height:44px;background:var(--navy);display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
+.sol-card h3{font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--navy);margin-bottom:10px;line-height:1.3;}
+.sol-card p{font-size:13.5px;line-height:1.75;color:var(--text-sec);}
+
+/* PAGE BANNER */
+.page-banner{background:var(--navy);padding:44px 40px 36px;border-bottom:4px solid var(--red);}
+.page-banner h1{font-family:var(--font-head);font-size:32px;font-weight:900;color:#fff;max-width:1200px;margin:0 auto;}
+.breadcrumb{font-size:12px;color:rgba(255,255,255,.6);margin-top:8px;max-width:1200px;margin-left:auto;margin-right:auto;}
+.breadcrumb span{color:rgba(255,255,255,.35);margin:0 6px;}
+
+/* UPLOAD */
+.upload-section{padding:70px 0;background:var(--off-white);min-height:calc(100vh - 260px);}
+.upload-wrapper{max-width:600px;margin:0 auto;background:#fff;border:1px solid var(--border);border-top:4px solid var(--navy);padding:48px;}
+.upload-wrapper h2{font-family:var(--font-head);font-size:22px;font-weight:900;color:var(--navy);margin-bottom:6px;}
+.upload-wrapper .sub{font-size:13px;color:var(--text-muted);margin-bottom:36px;}
+.drop-zone{border:2px dashed var(--border);background:var(--off-white);padding:52px 24px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:28px;}
+.drop-zone:hover{border-color:var(--navy);background:#eef2fa;}
+.drop-ico{width:52px;height:52px;background:var(--navy);margin:0 auto 16px;display:flex;align-items:center;justify-content:center;}
+.drop-ico svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;}
+.drop-main{font-weight:600;font-size:14px;color:var(--navy);margin-bottom:4px;}
+.drop-hint{font-size:12px;color:var(--text-muted);}
+.drop-formats{display:inline-block;margin-top:12px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--red);text-transform:uppercase;background:#fff5f5;padding:3px 10px;border:1px solid #f5b7b1;}
+#fileInput{display:none;}
+.file-selected-msg{background:#f0f4fa;border:1px solid var(--border);padding:10px 14px;font-size:12px;color:var(--navy);font-weight:600;margin-bottom:20px;display:none;}
+.btn-analyze{width:100%;padding:15px;background:var(--navy);color:#fff;border:none;font-family:var(--font-head);font-size:14px;font-weight:700;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:background .15s;}
+.btn-analyze:hover{background:var(--navy-light);}
+
+/* DASHBOARD */
+.dash-content{padding:48px 0;background:var(--off-white);min-height:calc(100vh - 260px);}
+.dash-status-bar{background:var(--navy);color:#fff;padding:12px 20px;display:flex;gap:28px;align-items:center;font-size:12px;margin-bottom:36px;}
+.status-dot{width:7px;height:7px;background:#2ecc71;border-radius:50%;display:inline-block;margin-right:5px;}
+.metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);margin-bottom:24px;}
+.metric-card{background:#fff;padding:28px 24px;border-right:1px solid var(--border);}
+.metric-card:last-child{border-right:none;}
+.metric-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+.metric-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);}
+.metric-badge{font-size:10px;font-weight:700;padding:2px 8px;background:#e8f0fe;color:var(--blue-mid);letter-spacing:.04em;}
+.metric-badge.red{background:#fdecea;color:var(--red);}
+.metric-badge.green{background:#e8f5e9;color:#2e7d32;}
+.metric-value{font-family:var(--font-head);font-size:36px;font-weight:900;color:var(--navy);line-height:1;}
+.metric-unit{font-size:11px;color:var(--text-muted);margin-top:5px;}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);margin-bottom:24px;}
+.chart-card{background:#fff;padding:28px;}
+.chart-card:first-child{border-right:1px solid var(--border);}
+.chart-title{font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--navy);letter-spacing:.04em;text-transform:uppercase;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.bar-row{margin-bottom:18px;}
+.bar-info{display:flex;justify-content:space-between;margin-bottom:6px;}
+.bar-name{font-size:13px;color:var(--text);font-weight:600;}
+.bar-val{font-size:12px;color:var(--text-sec);}
+.bar-track{height:8px;background:var(--light-grey);border:1px solid var(--border);position:relative;}
+.bar-fill{position:absolute;top:0;left:0;height:100%;background:var(--navy);}
+.bar-fill.rf{background:var(--red);}
+
+/* TEAM */
+.team-content{padding:60px 0;background:var(--off-white);min-height:calc(100vh - 260px);}
+.team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);margin-bottom:28px;}
+.team-card{background:#fff;border-right:1px solid var(--border);overflow:hidden;transition:background .15s;}
+.team-card:last-child{border-right:none;}
+.team-card:hover{background:var(--off-white);}
+.team-card-top{background:var(--navy);padding:32px 28px 28px;display:flex;flex-direction:column;align-items:center;text-align:center;}
+.team-avatar{width:80px;height:80px;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;margin-bottom:16px;font-family:var(--font-head);font-size:26px;font-weight:900;color:#fff;}
+.team-name{font-family:var(--font-head);font-size:17px;font-weight:700;color:#fff;}
+.team-role{font-size:11px;color:rgba(255,255,255,.65);margin-top:4px;letter-spacing:.06em;text-transform:uppercase;}
+.team-card-body{padding:24px 28px;}
+.team-card-body p{font-size:13px;line-height:1.7;color:var(--text-sec);}
+.team-tag{display:inline-block;margin-top:14px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;background:#f0f4fa;color:var(--navy);border:1px solid var(--border);}
+.team-statement{background:#fff;border:1px solid var(--border);border-left:5px solid var(--navy);padding:32px 36px;margin-bottom:28px;}
+.team-statement p{font-size:14.5px;line-height:1.85;color:var(--text-sec);}
+
+/* FOOTER */
+footer{background:var(--navy);color:#fff;padding:44px 40px 0;}
+.footer-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px;padding-bottom:36px;}
+.footer-brand-name{font-family:var(--font-head);font-size:20px;font-weight:900;color:#fff;}
+.footer-brand-name span{color:var(--red);}
+.footer-brand p{font-size:13px;color:rgba(255,255,255,.6);line-height:1.7;margin-top:10px;max-width:280px;}
+.footer-col h4{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:14px;}
+.footer-col ul{list-style:none;}
+.footer-col ul li{margin-bottom:8px;}
+.footer-col ul li a{font-size:13px;color:rgba(255,255,255,.7);text-decoration:none;cursor:pointer;}
+.footer-col ul li a:hover{color:#fff;}
+.footer-bottom{max-width:1200px;margin:0 auto;padding:18px 0;border-top:1px solid rgba(255,255,255,.12);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:rgba(255,255,255,.4);}
+.footer-bottom em{color:var(--red);font-style:normal;}
+
+/* DARK MODE */
+[data-dark]{--white:#0d1b2e;--off-white:#111f35;--light-grey:#1a2d4a;--border:#1e3050;--text:#e2eaf8;--text-sec:#8faad4;--text-muted:#4a6080;--navy:#1565c0;--navy-light:#1976d2;}
+[data-dark] header{background:#0d1b2e;}
+[data-dark] .hero{background:#071428;}
+[data-dark] .problem-card,[data-dark] .sol-card,[data-dark] .metric-card,[data-dark] .chart-card,[data-dark] .team-card,[data-dark] .upload-wrapper,[data-dark] .team-statement{background:#111f35;border-color:#1e3050;}
+[data-dark] .team-card-top{background:#071428;}
+[data-dark] .drop-zone{background:#0d1b2e;}
+[data-dark] footer{background:#071428;}
+[data-dark] .dash-status-bar{background:#071428;}
+</style>
+</head>
+<body>
+
+
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo" onclick="goto('home','nb-home')">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="26" height="26">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 9C12 9 9 4 5 5S3 12 7 13"/><path d="M12 9C12 9 15 4 19 5s2 8-2 8"/>
+          <path d="M12 15c0 0-3 5-7 4S3 12 7 11"/><path d="M12 15c0 0 3 5 7 4s2-8-2-8"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-name">Neura<span>Sage</span></div>
+        <div class="logo-tagline">Carbon-Aware Brain Tumor Detection</div>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <button class="nav-btn active" id="nb-home" onclick="goto('home','nb-home')">Home</button>
+      <button class="nav-btn" id="nb-upload" onclick="goto('upload','nb-upload')">MRI Upload</button>
+      <button class="nav-btn" id="nb-dash" onclick="goto('dashboard','nb-dash')">Dashboard</button>
+      <button class="nav-btn" id="nb-team" onclick="goto('team','nb-team')">Meet the Team</button>
+      <button class="nav-btn nav-cta" onclick="goto('upload','nb-upload')">Analyze Scan →</button>
+      <button class="nav-btn" id="nb-neuro" onclick="goto('neuro','nb-neuro')">Find Neurologist</button>
+      <button onclick="toggleDark()" id="darkBtn" style="background:none;border:1px solid var(--border);color:var(--text-muted);padding:6px 12px;font-size:11px;cursor:pointer;font-family:var(--font-body);margin-left:8px;">☾</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== HOME ===== -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-text-col">
+      <div class="hero-badge"><div class="hero-badge-dot"></div>Medical AI Platform · 2025</div>
+      <h1>Neura<span>Sage</span></h1>
+      <p class="hero-sub">Carbon-Aware Brain Tumor Detection powered by Adaptive Dual-Model MRI Intelligence. Accurate, sustainable, and explainable diagnostic AI for modern healthcare.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="goto('upload','nb-upload')">Upload MRI Scan</button>
+        <button class="btn-outline-white" onclick="goto('dashboard','nb-dash')">View Dashboard</button>
+      </div>
+    </div>
+    <div class="hero-canvas-col">
+      <canvas id="neuronCanvas"></canvas>
+    </div>
+  </div>
+
+  <div class="stat-strip">
+    <div class="stat-item"><div class="stat-num">38%</div><div class="stat-label">Carbon Reduction</div></div>
+    <div class="stat-item"><div class="stat-num">0.019g</div><div class="stat-label">CO₂ per Scan</div></div>
+    <div class="stat-item"><div class="stat-num">2.4</div><div class="stat-label">Trees / Day Equivalent</div></div>
+    <div class="stat-item"><div class="stat-num">Grad-CAM</div><div class="stat-label">Explainable AI</div></div>
+  </div>
+
+  <section class="problem-section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">01 — Problem Statement</div>
+        <h2 class="section-title">Current Challenges in Diagnostic Imaging</h2>
+        <p class="section-desc">The intersection of radiology and machine learning presents both opportunity and significant environmental cost.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+        <div class="problem-card">
+          <h3>Radiologist Dependency &amp; Time Constraints</h3>
+          <p>Currently MRI interpretation is done by radiologists which demands extensive labour and is highly time consuming. The high volume of scans relative to available specialists creates diagnostic bottlenecks across healthcare systems globally.</p>
+        </div>
+        <div class="problem-card">
+          <h3>Unsustainable Carbon Footprint of AI Models</h3>
+          <p>In places where traditional ML models are used, they create tremendous carbon footprint without considering whether a heavy model is necessary. Every unnecessary inference cycle compounds the environmental cost of healthcare delivery.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:60px 0;background:var(--white);">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">02 — Our Solution</div>
+        <h2 class="section-title">The NeuraSage Architecture</h2>
+        <p class="section-desc">Three pillars of intelligent, sustainable, and patient-centric diagnostic AI.</p>
+      </div>
+      <div class="solutions-grid">
+        <div class="sol-card">
+          <div class="sol-num">01 / Adaptive Intelligence</div>
+          <div class="sol-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="22" height="22"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+          <h3>Adaptive Dual-Model MRI Intelligence</h3>
+          <p>NeuraSage introduces a pre-screening model that scans the MRI file and selects the appropriate AI model. Simple scans use a low-power model. Complex scans use a high-accuracy model. This ensures speed, accuracy, and sustainability.</p>
+        </div>
+        <div class="sol-card">
+          <div class="sol-num">02 / Sustainability</div>
+          <div class="sol-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="22" height="22"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <h3>Carbon-Aware &amp; Sustainable Medical AI</h3>
+          <p>The system measures real-time energy consumption during inference and optimizes computation to reduce unnecessary carbon emissions. By avoiding overuse of heavy models, NeuraSage significantly lowers carbon footprint without sacrificing diagnostic accuracy.</p>
+        </div>
+        <div class="sol-card">
+          <div class="sol-num">03 / Explainability</div>
+          <div class="sol-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="22" height="22"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></div>
+          <h3>Explainable &amp; Patient-Centric Diagnosis</h3>
+          <p>NeuraSage uses Grad-CAM visual explanations to highlight the exact region where a tumor is detected. It also generates a plain-language summary to help patients understand results while reducing doctors' interpretation time.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="footer-brand-name">Neura<span>Sage</span></div>
+        <p>Carbon-Aware Brain Tumor Detection. Integrating responsible innovation with clinical-grade diagnostic accuracy.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <ul>
+          <li><a onclick="goto('home','nb-home')">Home</a></li>
+          <li><a onclick="goto('upload','nb-upload')">MRI Upload</a></li>
+          <li><a onclick="goto('dashboard','nb-dash')">Dashboard</a></li>
+          <li><a onclick="goto('team','nb-team')">Meet the Team</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Technology</h4>
+        <ul>
+          <li><a>Adaptive Dual-Model</a></li>
+          <li><a>Grad-CAM Explainability</a></li>
+          <li><a>Carbon Monitoring</a></li>
+          <li><a>API Integration</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 NeuraSage Built for <em>responsible healthcare AI</em>.</span>
+      <span>Sustainable · Accurate · Explainable</span>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== UPLOAD ===== -->
+<div class="page" id="page-upload">
+  <div class="page-banner">
+    <h1 style="max-width:1200px;margin:0 auto;padding:0 40px;">MRI Upload</h1>
+    <div class="breadcrumb" style="max-width:1200px;margin:8px auto 0;padding:0 40px;">Home <span>›</span> MRI Upload</div>
+  </div>
+  <div class="upload-section">
+    <div class="container">
+      <div class="upload-wrapper">
+        <h2>Upload MRI Scan</h2>
+        <p class="sub">Submit a brain MRI for carbon-aware AI analysis. Supported formats: JPG, PNG.</p>
+        <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
+          <div class="drop-ico">
+            <svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>
+          </div>
+          <div class="drop-main">Drop your MRI file here or click to browse</div>
+          <div class="drop-hint">Maximum file size: 50MB per scan</div>
+          <div class="drop-formats">JPG &nbsp;/&nbsp; PNG</div>
+        </div>
+        <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" onchange="fileSelected(this)">
+        <div class="file-selected-msg" id="fileSelectedMsg"></div>
+        <button class="btn-analyze" onclick="analyzeScan()">Analyze Scan</button>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="footer-inner" style="grid-template-columns:1fr;">
+      <div class="footer-brand"><div class="footer-brand-name">Neura<span>Sage</span></div></div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 NeuraSage</span><span>Sustainable · Accurate · Explainable</span></div>
+  </footer>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div class="page" id="page-dashboard">
+  <div class="page-banner">
+    <h1 style="max-width:1200px;margin:0 auto;padding:0 40px;">Environmental Dashboard</h1>
+    <div class="breadcrumb" style="max-width:1200px;margin:8px auto 0;padding:0 40px;">Home <span>›</span> Dashboard</div>
+  </div>
+  <div class="dash-content">
+    <div class="container">
+      <div class="dash-status-bar">
+        <span><span class="status-dot"></span>System Online</span>
+        <span>|</span><span>Inference Engine: Active</span>
+        <span>|</span><span>Carbon Monitor: Running</span>
+        <span>|</span><span id="liveTime">—</span>
+      </div>
+      <div class="metrics-row">
+        <div class="metric-card">
+          <div class="metric-top"><div class="metric-label">Traditional AI per Scan</div><div class="metric-badge red">Baseline</div></div>
+          <div class="metric-value">0.031</div><div class="metric-unit">gCO₂e per scan</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top"><div class="metric-label">NeuraSage per Scan</div><div class="metric-badge green">Optimised</div></div>
+          <div class="metric-value">0.019</div><div class="metric-unit">gCO₂e per scan</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top"><div class="metric-label">Carbon Saved</div><div class="metric-badge">vs Baseline</div></div>
+          <div class="metric-value">38<span style="font-size:18px;font-weight:400">%</span></div><div class="metric-unit">reduction in emissions</div>
+        </div>
+      </div>
+      <div class="metrics-row">
+        <div class="metric-card">
+          <div class="metric-top"><div class="metric-label">Trees Equivalent / Day</div><div class="metric-badge green">Impact</div></div>
+          <div class="metric-value">2.4</div><div class="metric-unit">tree-days sequestered</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top"><div class="metric-label">Driving Avoided</div><div class="metric-badge">Daily</div></div>
+          <div class="metric-value">4.2</div><div class="metric-unit">km equivalent per day</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top"><div class="metric-label">Scans Today</div><div class="metric-badge green">● Live</div></div>
+          <div class="metric-value" id="scanCount">148</div><div class="metric-unit">processed today</div>
+        </div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Carbon Emissions Comparison</div>
+          <div class="bar-row"><div class="bar-info"><span class="bar-name">Traditional AI</span><span class="bar-val">0.031 gCO₂e</span></div><div class="bar-track"><div class="bar-fill rf" style="width:100%"></div></div></div>
+          <div class="bar-row"><div class="bar-info"><span class="bar-name">NeuraSage</span><span class="bar-val">0.019 gCO₂e</span></div><div class="bar-track"><div class="bar-fill" style="width:61.3%"></div></div></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Model Selection Distribution</div>
+          <div class="bar-row"><div class="bar-info"><span class="bar-name">Lightweight Model</span><span class="bar-val">67%</span></div><div class="bar-track"><div class="bar-fill" style="width:67%"></div></div></div>
+          <div class="bar-row"><div class="bar-info"><span class="bar-name">High-Accuracy Model</span><span class="bar-val">33%</span></div><div class="bar-track"><div class="bar-fill rf" style="width:33%"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="footer-inner" style="grid-template-columns:1fr;">
+      <div class="footer-brand"><div class="footer-brand-name">Neura<span>Sage</span></div></div>
+    </div>
+    <div class="footer-bottom"><span>© 2025 NeuraSage</span><span>Sustainable · Accurate · Explainable</span></div>
+  </footer>
+</div>
+
+<!-- ===== TEAM ===== -->
+<div class="page" id="page-team">
+  <div class="page-banner">
+    <h1 style="max-width:1200px;margin:0 auto;padding:0 40px;">Meet the Team</h1>
+    <div class="breadcrumb" style="max-width:1200px;margin:8px auto 0;padding:0 40px;">Home <span>›</span> Meet the Team</div>
+  </div>
+  <div class="team-content">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Our Researchers</div>
+        <h2 class="section-title">The Minds Behind NeuraSage</h2>
+      </div>
+      <div class="team-grid">
+        <div class="team-card">
+          <div class="team-card-top">
+            <div class="team-avatar">PN</div>
+            <div class="team-name">Purva Narkar</div>
+            <div class="team-role">Student</div>
+          </div>
+          <div class="team-card-body">
+            <p>Passionate about building AI that actually matters from raw data to intelligent models that can save lives.</p>
+            <div class="team-tag">Machine Learning</div>
+          </div>
+        </div>
+        <div class="team-card">
+          <div class="team-card-top">
+            <div class="team-avatar">AR</div>
+            <div class="team-name">Akshita Raghavan</div>
+            <div class="team-role">Student</div>
+          </div>
+          <div class="team-card-body">
+            <p>Driven by the belief that sustainable AI is the future and every line of code should be as efficient as it is impactful.</p>
+            <div class="team-tag">Sustainable AI</div>
+          </div>
+        </div>
+        <div class="team-card">
+          <div class="team-card-top">
+            <div class="team-avatar">SS</div>
+            <div class="team-name">Sudhiksha Samudrala</div>
+            <div class="team-role">Student</div>
+          </div>
+          <div class="team-card-body">
+            <p>Obsessed with making AI human  because technology only wins when people can understand and trust it.</p>
+            <div class="team-tag">Explainable AI</div>
+          </div>
+        </div>
+      </div>
+      <div class="team-statement">
+        <p>We are passionate about building sustainable AI solutions that improve healthcare accessibility while reducing environmental impact. NeuraSage represents our commitment to responsible innovation — combining medical accuracy, carbon awareness, and explainable intelligence to create a better future for diagnostic AI.</p>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="footer-brand-name">Neura<span>Sage</span></div>
+        <p>Carbon-Aware Brain Tumor Detection. Integrating responsible innovation with clinical-grade diagnostic accuracy.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <ul>
+          <li><a onclick="goto('home','nb-home')">Home</a></li>
+          <li><a onclick="goto('upload','nb-upload')">MRI Upload</a></li>
+          <li><a onclick="goto('dashboard','nb-dash')">Dashboard</a></li>
+          <li><a onclick="goto('team','nb-team')">Meet the Team</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Technology</h4>
+        <ul>
+          <li><a>Adaptive Dual-Model</a></li>
+          <li><a>Grad-CAM Explainability</a></li>
+          <li><a>Carbon Monitoring</a></li>
+          <li><a>API Integration</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 NeuraSage. Built for <em>responsible healthcare AI</em>.</span>
+      <span>Sustainable · Accurate · Explainable</span>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== FIND NEUROLOGIST ===== -->
+<div class="page" id="page-neuro">
+  <div class="page-banner">
+    <h1 style="max-width:1200px;margin:0 auto;padding:0 40px;">Find a Neurologist</h1>
+    <div class="breadcrumb" style="max-width:1200px;margin:8px auto 0;padding:0 40px;">Home <span>›</span> Find Neurologist</div>
+  </div>
+  <div class="upload-section">
+    <div class="container">
+      <div class="upload-wrapper" style="max-width:700px;">
+        <h2>Nearby Neurologists</h2>
+        <p class="sub">Enter your city or area to find neurologists near you.</p>
+
+        <div style="display:flex;gap:10px;margin-bottom:20px;">
+          <input 
+            type="text" 
+            id="locationInput" 
+            placeholder="e.g. Chennai, Tamil Nadu" 
+            style="flex:1;padding:12px 16px;border:1px solid var(--border);font-family:var(--font-body);font-size:14px;color:var(--text);background:var(--white);outline:none;"
+          />
+          <button 
+            class="btn-analyze" 
+            style="width:auto;padding:12px 24px;" 
+            onclick="findNeurologists()"
+          >Search</button>
+        </div>
+
+        <div id="neuro-results"></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="footer-inner" style="grid-template-columns:1fr;">
+      <div class="footer-brand"><div class="footer-brand-name">Neura<span>Sage</span></div></div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 NeuraSage</span><span>Sustainable · Accurate · Explainable</span></div>
+  </footer>
+</div>
+
+<script>
+
+function goto(page, btnId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (btnId) { const b = document.getElementById(btnId); if (b) b.classList.add('active'); }
+  window.scrollTo(0, 0);
+}
+
+/* DARK MODE */
+let dark = false;
+function toggleDark() {
+  dark = !dark;
+  document.body.toggleAttribute('data-dark', dark);
+  document.getElementById('darkBtn').textContent = dark ? '☀' : '☾';
+}
+
+/* FILE */
+/* FILE */
+function fileSelected(input) {
+  const f = input.files[0];
+  if (f) {
+    const el = document.getElementById('fileSelectedMsg');
+    el.textContent = '✓ Selected: ' + f.name;
+    el.style.display = 'block';
+  }
+}
+
+async function analyzeScan() {
+  const input = document.getElementById('fileInput');
+  const file = input.files[0];
+
+  if (!file) {
+    alert('Please select an MRI file first.');
+    return;
+  }
+
+  const btn = document.querySelector('.btn-analyze');
+  btn.textContent = 'Analyzing...';
+  btn.disabled = true;
+
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // ✅ Use localhost if Flask runs on same machine
+   const res = await fetch('http://127.0.0.1:5000/predict', {
+      method: 'POST',
+      body: formData
+    });
+
+    if (!res.ok) {
+      throw new Error('Backend error: ' + res.status);
+    }
+
+    const data = await res.json();
+    console.log("Backend Response:", data);
+
+    // Send real backend response to UI
+    showResults(data);
+
+  } catch (err) {
+    console.error("Prediction failed:", err);
+    alert("Could not connect to backend. Make sure Flask server is running.");
+  } finally {
+    btn.textContent = 'Analyze Scan';
+    btn.disabled = false;
+  }
+}
+async function findNeurologists() {
+  const location = document.getElementById('locationInput').value.trim();
+  const resultsDiv = document.getElementById('neuro-results');
+
+  if (!location) {
+    resultsDiv.innerHTML = '<p style="color:var(--red);font-size:13px;">Please enter a location.</p>';
+    return;
+  }
+
+  resultsDiv.innerHTML = '<p style="font-size:13px;color:var(--text-muted);">Searching...</p>';
+
+  try {
+    // Step 1: Get coordinates from location name
+    const geoRes = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(location)}&format=json&limit=1`,
+      { headers: { 'Accept-Language': 'en' } }
+    );
+    const geoData = await geoRes.json();
+
+    if (!geoData.length) {
+      resultsDiv.innerHTML = '<p style="color:var(--red);font-size:13px;">Location not found. Please try a different city or area.</p>';
+      return;
+    }
+
+    const lat = geoData[0].lat;
+    const lon = geoData[0].lon;
+
+    // Step 2: Search for neurologists nearby using Overpass API
+    const query = `
+      [out:json];
+      (
+        node["healthcare"="doctor"]["speciality"="neurology"](around:10000,${lat},${lon});
+        node["amenity"="doctors"]["speciality"="neurology"](around:10000,${lat},${lon});
+        node["amenity"="hospital"](around:10000,${lat},${lon});
+        node["healthcare"="hospital"](around:10000,${lat},${lon});
+      );
+      out body 10;
+    `;
+
+    const overpassRes = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      body: query
+    });
+    const overpassData = await overpassRes.json();
+    const elements = overpassData.elements;
+
+    if (!elements.length) {
+      resultsDiv.innerHTML = `
+        <p style="font-size:13px;color:var(--text-muted);">
+          No neurologists found nearby. Try a larger city name like "Chennai" or "Mumbai".
+        </p>`;
+      return;
+    }
+
+    // Step 3: Display results
+    let html = `<div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">Found ${elements.length} result(s) near <strong>${location}</strong></div>`;
+
+    elements.forEach((el, i) => {
+      const name    = el.tags.name || 'Medical Facility';
+      const street  = el.tags['addr:street'] || '';
+      const city    = el.tags['addr:city'] || '';
+      const phone   = el.tags.phone || el.tags['contact:phone'] || '';
+      const type    = el.tags.healthcare || el.tags.amenity || 'clinic';
+
+      // Calculate distance
+      const R = 6371;
+      const dLat = (el.lat - lat) * Math.PI / 180;
+      const dLon = (el.lon - lon) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat * Math.PI/180) * Math.cos(el.lat * Math.PI/180) * Math.sin(dLon/2)**2;
+      const dist = (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))).toFixed(1);
+
+      html += `
+        <div style="border:1px solid var(--border);padding:20px;margin-bottom:12px;background:var(--white);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div style="font-family:var(--font-head);font-size:15px;font-weight:700;color:var(--navy);">${name}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.06em;">${type}</div>
+            </div>
+            <div style="font-size:12px;font-weight:700;color:var(--red);white-space:nowrap;margin-left:12px;">${dist} km away</div>
+          </div>
+          ${street || city ? `<div style="font-size:13px;color:var(--text-sec);margin-top:10px;">📍 ${[street, city].filter(Boolean).join(', ')}</div>` : ''}
+          ${phone ? `<div style="font-size:13px;color:var(--text-sec);margin-top:6px;">📞 ${phone}</div>` : ''}
+          <a href="https://www.openstreetmap.org/?mlat=${el.lat}&mlon=${el.lon}#map=16/${el.lat}/${el.lon}" 
+             target="_blank"
+             style="display:inline-block;margin-top:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 14px;background:var(--navy);color:#fff;text-decoration:none;">
+            View on Map →
+          </a>
+        </div>
+      `;
+    });
+
+    resultsDiv.innerHTML = html;
+
+  } catch (err) {
+    console.error(err);
+    resultsDiv.innerHTML = '<p style="color:var(--red);font-size:13px;">Something went wrong. Please try again.</p>';
+  }
+}
+function showResults(data) {
+  const conf = data.confidence > 1 ? data.confidence.toFixed(1) : (data.confidence * 100).toFixed(1);
+  const gradcam = data.gradcam_image
+    ? `<img src="${data.gradcam_image.startsWith('data:') ? data.gradcam_image : 'data:image/png;base64,' + data.gradcam_image}" style="width:100%;max-height:280px;object-fit:contain;display:block;margin-top:12px;">`
+    : `<div style="width:100%;height:160px;background:var(--off-white);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin-top:12px;font-size:13px;color:var(--text-muted);">Grad-CAM image will appear here</div>`;
+
+  const resultsHTML = `
+    <div style="margin-top:32px;border-top:3px solid var(--navy);padding-top:28px;">
+      <div style="font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--navy);margin-bottom:20px;">Analysis Results</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);margin-bottom:16px;">
+        <div style="padding:20px 18px;border-right:1px solid var(--border);">
+          <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Diagnosis</div>
+          <div style="font-family:var(--font-head);font-size:20px;font-weight:900;color:var(--red);">${data.prediction}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Confidence: ${conf}%</div>
+        </div>
+        <div style="padding:20px 18px;">
+          <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Severity</div>
+          <div style="font-family:var(--font-head);font-size:20px;font-weight:900;color:var(--red);">${data.severity || 'High'}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Specialist consultation advised</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-top:none;margin-bottom:16px;">
+        <div style="padding:20px 18px;border-right:1px solid var(--border);">
+          <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Carbon Cost</div>
+          <div style="font-family:var(--font-head);font-size:20px;font-weight:900;color:var(--navy);">${data.carbon_emission}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${data.carbon_saved} saved vs Traditional AI</div>
+        </div>
+        <div style="padding:20px 18px;">
+          <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Model Used</div>
+          <div style="font-family:var(--font-head);font-size:15px;font-weight:700;color:var(--navy);margin-top:4px;">${data.model_used}</div>
+        </div>
+      </div>
+
+      <div style="border:1px solid var(--border);padding:20px 18px;margin-bottom:16px;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Heatmap Overlay</div>
+        ${gradcam}
+      </div>
+
+      <div style="border:1px solid var(--border);padding:20px 18px;margin-bottom:16px;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">What This Means</div>
+        <div style="font-size:13.5px;line-height:1.8;color:var(--text-sec);">${data.explanation}</div>
+      </div>
+
+      <div style="font-size:11px;color:var(--text-muted);text-align:center;padding-top:8px;">
+        This scan has been logged automatically for ESG compliance reporting.
+      </div>
+    </div>
+  `;
+
+  const wrapper = document.querySelector('.upload-wrapper');
+  const existing = document.getElementById('results-block');
+  if (existing) existing.remove();
+  const div = document.createElement('div');
+  div.id = 'results-block';
+  div.innerHTML = resultsHTML;
+  wrapper.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth' });
+}
+
+/* LIVE */
+setInterval(() => { const el = document.getElementById('liveTime'); if (el) el.textContent = new Date().toLocaleTimeString(); }, 1000);
+let sc = 148;
+setInterval(() => { if (Math.random() > .7) { sc += Math.floor(Math.random() * 3) + 1; const el = document.getElementById('scanCount'); if (el) el.textContent = sc; } }, 4500);
+
+/* NEURON */
+const canvas = document.getElementById('neuronCanvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resizeCanvas() { const p = canvas.parentElement; W = canvas.width = p.offsetWidth; H = canvas.height = p.offsetHeight; }
+
+class Neuron {
+  constructor() { this.time = 0; this.pulses = []; this.build(); }
+  build() {
+    this.cx = W * .48; this.cy = H * .5; this.soma = 30;
+    this.dendrites = this.mkD(); this.axon = this.mkAxon();
+  }
+  mkD() {
+    return [-0.5,-1.0,-1.55,-2.1,-2.7,2.7,2.2,1.6,1.1,0.15].map(a => {
+      const len = 70 + Math.random() * 55;
+      const ex = this.cx + Math.cos(a) * len, ey = this.cy + Math.sin(a) * len;
+      const cp1x = this.cx + Math.cos(a + .35) * len * .4, cp1y = this.cy + Math.sin(a + .35) * len * .4;
+      const cp2x = this.cx + Math.cos(a - .25) * len * .72, cp2y = this.cy + Math.sin(a - .25) * len * .72;
+      const branches = [];
+      for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
+        const ba = a + (Math.random() - .5) * 1.3, bl = 25 + Math.random() * 38, t = .4 + Math.random() * .4, mt = 1 - t;
+        const sx = mt*mt*mt*this.cx+3*mt*mt*t*cp1x+3*mt*t*t*cp2x+t*t*t*ex;
+        const sy = mt*mt*mt*this.cy+3*mt*mt*t*cp1y+3*mt*t*t*cp2y+t*t*t*ey;
+        branches.push({ sx, sy, ex: sx + Math.cos(ba) * bl, ey: sy + Math.sin(ba) * bl });
+      }
+      return { a, len, ex, ey, cp1x, cp1y, cp2x, cp2y, branches };
+    });
+  }
+  mkAxon() {
+    const c = this.cx, y = this.cy;
+    return {
+      pts: [{x:c,y},{x:c+30,y:y+55},{x:c+50,y:y+115},{x:c+35,y:y+168},{x:c+60,y:y+208},{x:c+85,y:y+165},{x:c+108,y:y+185}],
+      terminals: [{dx:14,dy:20},{dx:-6,dy:26},{dx:26,dy:12}]
+    };
+  }
+  bzr(d, t) {
+    const m = 1 - t;
+    return { x: m*m*m*this.cx+3*m*m*t*d.cp1x+3*m*t*t*d.cp2x+t*t*t*d.ex, y: m*m*m*this.cy+3*m*m*t*d.cp1y+3*m*t*t*d.cp2y+t*t*t*d.ey };
+  }
+  axPt(t) {
+    const pts = this.axon.pts, seg = Math.min(Math.floor(t * (pts.length - 1)), pts.length - 2);
+    const lt = (t * (pts.length - 1)) - seg;
+    return { x: pts[seg].x + (pts[seg+1].x - pts[seg].x) * lt, y: pts[seg].y + (pts[seg+1].y - pts[seg].y) * lt };
+  }
+  draw() {
+    this.time += .016;
+    const dk = document.body.hasAttribute('data-dark');
+    const nc = dk ? 'rgba(100,160,240,.55)' : 'rgba(11,45,94,.42)';
+    const sc = dk ? '#1565c0' : '#0b2d5e';
+    const pc = dk ? '#4a90d9' : '#c0392b';
+    const myc = dk ? 'rgba(80,130,220,.2)' : 'rgba(11,45,94,.14)';
+
+    ctx.clearRect(0, 0, W, H);
+
+    // grid
+    ctx.strokeStyle = dk ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.035)';
+    ctx.lineWidth = .5;
+    for (let x = 0; x < W; x += 44) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // axon
+    const pts = this.axon.pts;
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = nc; ctx.lineWidth = 2.8; ctx.stroke();
+
+    // myelin
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[i];
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, 9, 5, Math.atan2(pts[i+1].y-pts[i-1].y, pts[i+1].x-pts[i-1].x), 0, Math.PI*2);
+      ctx.strokeStyle = myc; ctx.lineWidth = 1; ctx.stroke();
+    }
+
+    // terminals
+    const lp = pts[pts.length - 1];
+    this.axon.terminals.forEach(t => {
+      ctx.beginPath(); ctx.moveTo(lp.x, lp.y); ctx.lineTo(lp.x + t.dx, lp.y + t.dy);
+      ctx.strokeStyle = nc; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(lp.x + t.dx, lp.y + t.dy, 3, 0, Math.PI*2);
+      ctx.fillStyle = sc; ctx.fill();
+    });
+
+    // dendrites
+    this.dendrites.forEach(d => {
+      ctx.beginPath(); ctx.moveTo(this.cx, this.cy);
+      ctx.bezierCurveTo(d.cp1x, d.cp1y, d.cp2x, d.cp2y, d.ex, d.ey);
+      ctx.strokeStyle = nc; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(d.ex, d.ey, 2.5, 0, Math.PI*2); ctx.fillStyle = sc; ctx.fill();
+      d.branches.forEach(b => {
+        ctx.beginPath(); ctx.moveTo(b.sx, b.sy); ctx.lineTo(b.ex, b.ey);
+        ctx.strokeStyle = dk ? 'rgba(100,150,220,.28)' : 'rgba(11,45,94,.24)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.beginPath(); ctx.arc(b.ex, b.ey, 2, 0, Math.PI*2);
+        ctx.fillStyle = sc; ctx.globalAlpha = .65; ctx.fill(); ctx.globalAlpha = 1;
+      });
+    });
+
+    // soma
+    const pulse = Math.sin(this.time * 1.8) * 2.2;
+    ctx.beginPath(); ctx.arc(this.cx, this.cy, this.soma + 10 + pulse, 0, Math.PI*2);
+    ctx.strokeStyle = dk ? 'rgba(100,160,240,.12)' : 'rgba(11,45,94,.09)'; ctx.lineWidth = 1; ctx.stroke();
+    const g = ctx.createRadialGradient(this.cx-9, this.cy-9, 3, this.cx, this.cy, this.soma+pulse);
+    if (dk) { g.addColorStop(0,'#5599e8'); g.addColorStop(.5,'#1565c0'); g.addColorStop(1,'#0b2d5e'); }
+    else { g.addColorStop(0,'#2563eb'); g.addColorStop(.5,'#1a3f7a'); g.addColorStop(1,'#0b2d5e'); }
+    ctx.beginPath(); ctx.arc(this.cx, this.cy, this.soma+pulse, 0, Math.PI*2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = dk ? 'rgba(150,190,255,.45)' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(this.cx+5, this.cy+4, 10, 0, Math.PI*2);
+    ctx.fillStyle = dk ? 'rgba(200,225,255,.12)' : 'rgba(255,255,255,.18)'; ctx.fill();
+
+    // pulses
+    this.pulses = this.pulses.filter(p => p.t <= 1.05);
+    this.pulses.forEach(p => {
+      p.t += p.speed;
+      const pt = p.type === 'axon' ? this.axPt(p.t) : this.bzr(p.den, 1 - p.t);
+      const alpha = 1 - Math.abs(p.t - .5) * 2;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI*2);
+      ctx.fillStyle = pc; ctx.globalAlpha = alpha * .9; ctx.fill();
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 9, 0, Math.PI*2);
+      ctx.strokeStyle = pc; ctx.lineWidth = 1; ctx.globalAlpha = alpha * .25; ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+
+    if (Math.random() < .03) {
+      const d = this.dendrites[Math.floor(Math.random() * this.dendrites.length)];
+      this.pulses.push({ type: 'den', den: d, t: 0, speed: .009 + Math.random() * .006 });
+    }
+    if (Math.random() < .015) this.pulses.push({ type: 'axon', t: 0, speed: .006 + Math.random() * .004 });
+
+    requestAnimationFrame(() => this.draw());
+  }
+}
+
+window.addEventListener('load', () => {
+  resizeCanvas();
+  const n = new Neuron(); n.draw();
+  window.addEventListener('resize', () => { resizeCanvas(); n.build(); });
+});
+// Fetch real stats from backend and update dashboard
+async function fetchStats() {
+  try {
+    const res = await fetch('http://127.0.0.1:5000/stats');
+    const data = await res.json();
+
+    // Update scan count
+    const scanEl = document.getElementById('scanCount');
+    if (scanEl) scanEl.textContent = data.total_scans;
+
+    // Update carbon metrics
+    document.querySelectorAll('.metric-value')[0].textContent = data.avg_carbon_traditional.toFixed(3);
+    document.querySelectorAll('.metric-value')[1].textContent = data.avg_carbon_neurasage.toFixed(3);
+    document.querySelectorAll('.metric-value')[2].textContent = data.carbon_saved_pct + '%';
+    document.querySelectorAll('.metric-value')[3].textContent = data.trees_saved;
+    document.querySelectorAll('.metric-value')[4].textContent = data.driving_avoided_km;
+
+    // Update model distribution bars
+    document.querySelectorAll('.bar-fill')[2].style.width = data.mobilenet_pct + '%';
+    document.querySelectorAll('.bar-val')[2].textContent = data.mobilenet_pct + '%';
+    document.querySelectorAll('.bar-fill')[3].style.width = data.resnet_pct + '%';
+    document.querySelectorAll('.bar-val')[3].textContent = data.resnet_pct + '%';
+
+  } catch (e) {
+    console.log('Stats fetch error:', e);
+  }
+}
+
+// Fetch every 3 seconds
+setInterval(fetchStats, 3000);
+fetchStats(); // run immediately on load
+</script>
+</body>
+</html>
